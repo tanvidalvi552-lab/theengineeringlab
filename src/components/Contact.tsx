@@ -1,46 +1,29 @@
-import { useState, useEffect, FormEvent } from 'react';
-import { Mail, Github, Send, CheckCircle, ArrowRight, ShieldCheck, Lock, LogIn } from 'lucide-react';
+import { useState, FormEvent } from 'react';
+import { Mail, Github, Send, CheckCircle, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useAuth } from '../context/AuthContext';
 import { db, collection, addDoc, serverTimestamp } from '../lib/firebase';
 
 export default function Contact() {
-  const { user, setGuestMode } = useAuth();
-  
   const [formData, setFormData] = useState({ 
-    name: user?.displayName || user?.email?.split('@')[0] || '', 
-    email: user?.email || '', 
+    name: '', 
+    email: '', 
+    phone: '',
     message: '' 
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Synchronize form profile parameters with authenticated user state
-  useEffect(() => {
-    if (user) {
-      setFormData(prev => ({
-        ...prev,
-        name: user.displayName || user.email?.split('@')[0] || 'User',
-        email: user.email || ''
-      }));
-    } else {
-      setFormData(prev => ({
-        ...prev,
-        name: '',
-        email: ''
-      }));
-    }
-  }, [user]);
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     
-    const nameToSubmit = user ? (user.displayName || user.email?.split('@')[0] || 'User') : formData.name;
-    const emailToSubmit = user ? (user.email || '') : formData.email;
+    const nameToSubmit = formData.name.trim();
+    const emailToSubmit = formData.email.trim();
+    const phoneToSubmit = formData.phone.trim();
+    const messageToSubmit = formData.message.trim();
     
-    if (!nameToSubmit || !emailToSubmit || !formData.message) {
-      setErrorMessage("Please write a message to transmit.");
+    if (!nameToSubmit || !emailToSubmit || !messageToSubmit) {
+      setErrorMessage("Name, email, and message parameters are required.");
       return;
     }
 
@@ -50,7 +33,8 @@ export default function Contact() {
     const payload = {
       name: nameToSubmit,
       email: emailToSubmit,
-      message: formData.message
+      phone: phoneToSubmit,
+      message: messageToSubmit
     };
 
     try {
@@ -71,9 +55,10 @@ export default function Contact() {
           await addDoc(collection(db, "contacts"), {
             name: nameToSubmit,
             email: emailToSubmit,
-            message: formData.message,
+            phone: phoneToSubmit,
+            message: messageToSubmit,
             timestamp: serverTimestamp(),
-            uid: user ? user.uid : "guest"
+            uid: "guest"
           });
           console.log("[Firestore] Contact proposal archived");
         } catch (fsErr) {
@@ -81,7 +66,7 @@ export default function Contact() {
         }
 
         setIsSuccess(true);
-        setFormData(prev => ({ ...prev, message: '' }));
+        setFormData({ name: '', email: '', phone: '', message: '' });
       } else {
         setErrorMessage(data.error || 'Failed to transmit your parameters.');
       }
@@ -165,34 +150,7 @@ export default function Contact() {
               <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
               <AnimatePresence mode="wait">
-                {!user ? (
-                  <motion.div
-                    key="login-prompt"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className="text-center py-8 space-y-6 flex flex-col items-center select-none"
-                  >
-                    <div className="w-12 h-12 rounded-xl bg-accent/5 border border-accent/15 flex items-center justify-center text-accent animate-pulse mb-1 shadow-[0_0_15px_rgba(34,211,238,0.05)]">
-                      <Lock size={18} />
-                    </div>
-                    <div className="space-y-2">
-                      <h3 className="font-heading font-bold text-sm text-white uppercase tracking-widest">
-                        SECURE SESSION REQUIRED
-                      </h3>
-                      <p className="text-[10px] text-white/55 max-w-sm mx-auto leading-relaxed font-mono">
-                        To submit proposal parameters or collaborate, please establish an authentication link. This secures communication channels and prevents spam.
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => setGuestMode(false)}
-                      className="px-6 py-3 rounded-lg bg-white hover:bg-accent text-black hover:text-black font-heading font-extrabold text-[10px] tracking-widest uppercase transition-all flex items-center gap-2 shadow-[0_4px_15px_rgba(255,255,255,0.05)]"
-                    >
-                      <LogIn size={13} />
-                      CONNECT SECURE NODE
-                    </button>
-                  </motion.div>
-                ) : !isSuccess ? (
+                {!isSuccess ? (
                   <motion.form
                     key="contact-form"
                     initial={{ opacity: 0 }}
@@ -201,47 +159,46 @@ export default function Contact() {
                     onSubmit={handleSubmit}
                     className="space-y-6"
                   >
-                    {/* Authenticated Account Badge */}
-                    <div className="p-4 rounded-xl bg-white/[0.01] border border-white/5 flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        {user.photoURL ? (
-                          <img 
-                            src={user.photoURL} 
-                            alt={user.displayName || "User"} 
-                            className="w-10 h-10 rounded-lg border border-white/10 shrink-0" 
-                            referrerPolicy="no-referrer" 
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-lg bg-accent/10 border border-accent/20 text-accent flex items-center justify-center font-mono font-bold text-sm shrink-0">
-                            {(user.displayName || user.email || "?")[0].toUpperCase()}
-                          </div>
-                        )}
-                        <div className="text-left">
-                          <p className="text-xs font-mono font-bold text-white/90">
-                            {user.displayName || user.email?.split("@")[0]}
-                          </p>
-                          <p className="text-[9px] font-mono text-white/40 mt-0.5">
-                            {user.email}
-                          </p>
-                        </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <label className="text-[9px] uppercase tracking-widest text-white/50 font-heading">
+                          What is your name?
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={formData.name}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                          className="w-full bg-white/[0.02] border border-white/5 focus:border-accent/40 focus:bg-white/[0.04] rounded-xl px-4 py-3.5 text-xs text-white outline-none font-sans transition-all placeholder-white/20"
+                          placeholder="Your Name"
+                        />
                       </div>
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[8px] font-mono uppercase tracking-widest">
-                        <ShieldCheck size={11} className="animate-pulse" />
-                        <span>VERIFIED SENDER</span>
+
+                      <div className="space-y-2">
+                        <label className="text-[9px] uppercase tracking-widest text-white/50 font-heading">
+                          Where can I reply? (Email)
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={formData.email}
+                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                          className="w-full bg-white/[0.02] border border-white/5 focus:border-accent/40 focus:bg-white/[0.04] rounded-xl px-4 py-3.5 text-xs text-white outline-none font-sans transition-all placeholder-white/20"
+                          placeholder="your.email@example.com"
+                        />
                       </div>
                     </div>
 
                     <div className="space-y-2">
                       <label className="text-[9px] uppercase tracking-widest text-white/50 font-heading">
-                        What is your name?
+                        Your Contact Number (Optional)
                       </label>
                       <input
-                        type="text"
-                        required
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        type="tel"
+                        value={formData.phone}
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         className="w-full bg-white/[0.02] border border-white/5 focus:border-accent/40 focus:bg-white/[0.04] rounded-xl px-4 py-3.5 text-xs text-white outline-none font-sans transition-all placeholder-white/20"
-                        placeholder="Your Name"
+                        placeholder="Contact Number / Phone"
                       />
                     </div>
 

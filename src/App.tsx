@@ -9,11 +9,8 @@ import Beliefs from './components/Beliefs';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import CommandPalette from './components/CommandPalette';
-import Login from './components/Login';
-import { useAuth } from './context/AuthContext';
 
 export default function App() {
-  const { user, loading, guestMode } = useAuth();
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
@@ -31,19 +28,6 @@ export default function App() {
   const handleScrollViewWork = () => {
     handleScrollToSection('projects');
   };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen w-full bg-black flex flex-col items-center justify-center text-white font-mono select-none">
-        <div className="w-10 h-10 border-2 border-accent border-t-transparent rounded-full animate-spin mb-5" />
-        <div className="text-[10px] uppercase tracking-[0.25em] text-white/50">INITIALIZING SECURE ACCESS NODE...</div>
-      </div>
-    );
-  }
-
-  if (!user && !guestMode) {
-    return <Login />;
-  }
 
   return (
     <div className="relative min-h-screen w-full bg-bg text-white selection:bg-primary/30 selection:text-white overflow-hidden">

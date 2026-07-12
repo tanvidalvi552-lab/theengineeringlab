@@ -171,7 +171,7 @@ async function startServer() {
 
   // API contact endpoint to process submissions and send email
   app.post("/api/contact", async (req, res) => {
-    const { name, email, message } = req.body;
+    const { name, email, phone, message } = req.body;
 
     if (!name || !email || !message) {
       return res.status(400).json({ 
@@ -189,7 +189,7 @@ async function startServer() {
       });
     }
 
-    console.log(`[Contact Form Submission] Name: ${name}, Email: ${email}`);
+    console.log(`[Contact Form Submission] Name: ${name}, Email: ${email}, Phone: ${phone || "None"}`);
 
     const smtpUser = process.env.SMTP_USER;
     const smtpPass = process.env.SMTP_PASS;
@@ -199,6 +199,7 @@ async function startServer() {
       console.warn(`[Local Fallback Capture]
 Name: ${name}
 Email: ${email}
+Phone: ${phone || "None"}
 Message: ${message}
 `);
       return res.status(200).json({
@@ -229,7 +230,7 @@ Message: ${message}
         replyTo: email,
         to: recipient,
         subject: `[The Engineering Lab] New Contact from ${name}`,
-        text: `New contact form submission from your portfolio:\n\nName: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
+        text: `New contact form submission from your portfolio:\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || "Not provided"}\n\nMessage:\n${message}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px; background-color: #fcfcfc;">
             <h2 style="color: #22d3ee; border-bottom: 1px solid #eeeeee; padding-bottom: 10px; margin-top: 0;">New Contact Form Submission</h2>
@@ -242,6 +243,10 @@ Message: ${message}
               <tr>
                 <td style="padding: 10px; font-weight: bold; border: 1px solid #dddddd;">Email:</td>
                 <td style="padding: 10px; border: 1px solid #dddddd;"><a href="mailto:${email}" style="color: #22d3ee; text-decoration: none;">${email}</a></td>
+              </tr>
+              <tr style="background-color: #f5f5f5;">
+                <td style="padding: 10px; font-weight: bold; border: 1px solid #dddddd;">Phone:</td>
+                <td style="padding: 10px; border: 1px solid #dddddd;">${phone || "Not provided"}</td>
               </tr>
             </table>
             <div style="background-color: #ffffff; border-left: 4px solid #22d3ee; padding: 15px; margin-top: 15px; border-radius: 4px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);">

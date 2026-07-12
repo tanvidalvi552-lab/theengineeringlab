@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Menu, X, ArrowUpRight, LogOut, LogIn, User } from 'lucide-react';
+import { Menu, X, ArrowUpRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useAuth } from '../context/AuthContext';
 
 
 interface NavbarProps {
@@ -9,7 +8,6 @@ interface NavbarProps {
 }
 
 export default function Navbar({ onOpenContact }: NavbarProps) {
-  const { user, logout } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('hero');
@@ -111,45 +109,6 @@ export default function Navbar({ onOpenContact }: NavbarProps) {
               ))}
             </div>
 
-            {user ? (
-              <div className="flex items-center gap-2.5 bg-white/[0.02] border border-white/5 px-3 py-1.5 rounded-lg backdrop-blur-md hover:border-accent/20 transition-all">
-                {user.photoURL ? (
-                  <img 
-                    src={user.photoURL} 
-                    alt={user.displayName || "User"} 
-                    className="w-6 h-6 rounded-md border border-white/10" 
-                    referrerPolicy="no-referrer" 
-                  />
-                ) : (
-                  <div className="w-6 h-6 rounded-md bg-accent/10 border border-accent/20 text-accent flex items-center justify-center font-mono text-[10px] font-bold">
-                    {(user.displayName || user.email || "?")[0].toUpperCase()}
-                  </div>
-                )}
-                <div className="flex flex-col text-left max-w-[85px]">
-                  <span className="text-[9px] font-mono font-bold truncate leading-none text-white/90">
-                    {user.displayName || user.email?.split("@")[0]}
-                  </span>
-                  <span className="text-[6.5px] font-mono text-accent tracking-widest leading-none mt-1 uppercase">AUTH NODE</span>
-                </div>
-                <button
-                  onClick={logout}
-                  title="Disconnect access node"
-                  className="p-1 text-white/30 hover:text-red-400 transition-colors ml-1.5"
-                >
-                  <LogOut size={12} />
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={logout}
-                title="Log in to authenticate"
-                className="flex items-center gap-1.5 text-[9px] uppercase font-mono tracking-widest text-accent border border-accent/20 hover:border-accent hover:bg-accent/5 px-3 py-2 rounded-lg transition-all"
-              >
-                <LogIn size={11} />
-                <span>Sign In</span>
-              </button>
-            )}
-
             <button
               id="nav-cta-desktop"
               onClick={onOpenContact}
@@ -208,37 +167,6 @@ export default function Navbar({ onOpenContact }: NavbarProps) {
                   <span className="text-xs text-white/30 font-mono">0{idx + 1}</span>
                 </motion.button>
               ))}
-
-              {user && (
-                <motion.div 
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex items-center gap-3 bg-white/[0.02] border border-white/5 p-4 rounded-xl mt-4"
-                >
-                  {user.photoURL ? (
-                    <img 
-                      src={user.photoURL} 
-                      alt={user.displayName || "User"} 
-                      className="w-9 h-9 rounded-md border border-white/10" 
-                      referrerPolicy="no-referrer" 
-                    />
-                  ) : (
-                    <div className="w-9 h-9 rounded-md bg-accent/10 border border-accent/20 text-accent flex items-center justify-center font-mono font-bold text-sm">
-                      {(user.displayName || user.email || "?")[0].toUpperCase()}
-                    </div>
-                  )}
-                  <div className="flex-1 text-left">
-                    <p className="text-xs font-mono font-bold text-white">{user.displayName || user.email?.split("@")[0]}</p>
-                    <p className="text-[10px] font-mono text-white/40">{user.email}</p>
-                  </div>
-                  <button
-                    onClick={logout}
-                    className="px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-[10px] font-mono uppercase tracking-widest font-semibold"
-                  >
-                    Disconnect
-                  </button>
-                </motion.div>
-              )}
             </div>
 
             <div className="flex flex-col gap-4">
