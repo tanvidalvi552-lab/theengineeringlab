@@ -37,8 +37,28 @@ export default function Contact() {
       message: messageToSubmit
     };
 
+    let isSavedToFirestore = false;
+    let isEmailed = false;
+    let apiErrorMsg = "";
+
+    // 1. Attempt to persist directly to client-side Firestore
     try {
-      // 1. Submit to API backend (for email delivery)
+      await addDoc(collection(db, "contacts"), {
+        name: nameToSubmit,
+        email: emailToSubmit,
+        phone: phoneToSubmit,
+        message: messageToSubmit,
+        timestamp: serverTimestamp(),
+        uid: "guest"
+      });
+      console.log("[Firestore] Contact proposal archived successfully");
+      isSavedToFirestore = true;
+    } catch (fsErr) {
+      console.error("[Firestore] Failed to archive message:", fsErr);
+    }
+
+    // 2. Attempt to notify via backend dynamic SMTP server
+    try {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: {
@@ -47,35 +67,32 @@ export default function Contact() {
         body: JSON.stringify(payload),
       });
 
-      const data = await response.json();
-
-      if (response.ok && data.success) {
-        // 2. Persist in Firestore for historical records
-        try {
-          await addDoc(collection(db, "contacts"), {
-            name: nameToSubmit,
-            email: emailToSubmit,
-            phone: phoneToSubmit,
-            message: messageToSubmit,
-            timestamp: serverTimestamp(),
-            uid: "guest"
-          });
-          console.log("[Firestore] Contact proposal archived");
-        } catch (fsErr) {
-          console.error("[Firestore] Failed to archive message:", fsErr);
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          isEmailed = true;
+          console.log("[API Endpoint] Email notification dispatched successfully");
+        } else {
+          apiErrorMsg = data.error || "Failed API transmission";
         }
-
-        setIsSuccess(true);
-        setFormData({ name: '', email: '', phone: '', message: '' });
       } else {
-        setErrorMessage(data.error || 'Failed to transmit your parameters.');
+        apiErrorMsg = `HTTP Error ${response.status}`;
       }
-    } catch (err: any) {
-      console.error('Submission error:', err);
-      setErrorMessage('A network transmission error occurred. Please try again.');
-    } finally {
-      setIsSubmitting(false);
+    } catch (apiErr) {
+      console.warn("[API Endpoint] Backend API notification bypassed/offline on static host:", apiErr);
+      apiErrorMsg = "API server offline or unreachable";
     }
+
+    // 3. Resolve status: as long as either channel succeeds, the submission is a success!
+    if (isSavedToFirestore || isEmailed) {
+      setIsSuccess(true);
+      setFormData({ name: '', email: '', phone: '', message: '' });
+    } else {
+      // Both channels failed (e.g., complete network outage)
+      setErrorMessage(apiErrorMsg || "A network transmission error occurred. Please try again.");
+    }
+
+    setIsSubmitting(false);
   };
 
   return (
