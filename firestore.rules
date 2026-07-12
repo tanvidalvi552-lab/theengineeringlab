@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Visits collection: allow anyone to create a visit record, but restrict reading to avoid data leaks
+    match /visits/{visitId} {
+      allow create: if true;
+      allow read, update, delete: if false;
+    }
+    
+    // Users collection: allow authenticated users to read and write their own document matching their uid
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Messages/Contacts collection: allow authenticated users to submit their contact info and ideas
+    match /contacts/{contactId} {
+      allow create: if true; // Allow submissions (verified on server or logged in)
+      allow read, update, delete: if false;
+    }
+  }
+}

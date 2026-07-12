@@ -1,0 +1,6 @@
+{
+  "name": "The Engineering Lab",
+  "description": "Premium digital products engineering portfolio website and workspace HQ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
